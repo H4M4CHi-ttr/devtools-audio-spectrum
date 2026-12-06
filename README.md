@@ -80,6 +80,8 @@ document.querySelector("#play").addEventListener("click", async () => {
 
 ## デモ
 
+[GitHub Pagesでデモを開く](https://h4m4chi-ttr.github.io/devtools-audio-spectrum/)
+
 Git LFSを使う環境でリポジトリをクローンし、必要に応じて `git lfs pull` を実行してください。
 リポジトリのルートで `python -m http.server 8000 --bind 127.0.0.1` を実行し、
 `http://127.0.0.1:8000/demo.html` を開きます。
