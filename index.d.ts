@@ -9,5 +9,15 @@ export interface SpectrumOptions {
   fps?: number;
 }
 
+export interface Spectrum {
+  /** Connect a source once, when playback is ready to start. */
+  connect(source: AudioNode): void;
+  /** Remove the comments and disconnect the analyser, if connected. */
+  dispose(): void;
+}
+
+/** Mount the comment rows immediately. An audio source can be connected later. */
+export function createSpectrum(options?: SpectrumOptions): Spectrum;
+
 /** Mount a live HTML-comment spectrum. Returns a function that removes the view and analyser. */
 export function mountSpectrum(source: AudioNode, options?: SpectrumOptions): () => void;

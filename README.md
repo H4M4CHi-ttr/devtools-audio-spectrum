@@ -28,7 +28,7 @@ npm install github:H4M4CHi-ttr/devtools-audio-spectrum
 このチェックアウトを `npm pack` してから、作成した tarball を利用できます。
 
 ```sh
-npm install ./devtools-audio-spectrum-0.2.0.tgz
+npm install ./devtools-audio-spectrum-0.3.0.tgz
 ```
 
 ## Web Audioに接続する
@@ -69,6 +69,18 @@ document.querySelector("#play").addEventListener("click", async () => {
 別オリジンの素材は、配信元がCORSを許可し、読み込み前にメディア要素に `crossorigin="anonymous"` を設定した場合に使えます。
 対象はページが `AudioNode` として渡した音です。
 
+再生前にコメントを表示する場合は、先に `createSpectrum()` を呼びます。
+プレーヤーを起動したときに `connect()` で音源を接続すると、同じコメント行が更新されます。
+
+```js
+import { createSpectrum } from "devtools-audio-spectrum";
+
+const spectrum = createSpectrum();
+// AudioContext と再生経路を準備したあとに、既存の音源を接続する。
+spectrum.connect(masterGain);
+// 表示が不要になったら spectrum.dispose() を呼ぶ。
+```
+
 ## オプション
 
 | 名前 | 既定値 | 説明 |
@@ -82,14 +94,12 @@ document.querySelector("#play").addEventListener("click", async () => {
 
 [GitHub Pagesでデモを開く](https://h4m4chi-ttr.github.io/devtools-audio-spectrum/)
 
-Git LFSを使う環境でリポジトリをクローンし、必要に応じて `git lfs pull` を実行してください。
-リポジトリのルートで `python -m http.server 8000 --bind 127.0.0.1` を実行し、
-`http://127.0.0.1:8000/demo.html` を開きます。
+公開デモを開くと、DevToolsの要素パネルで `<html>` の直前にコメント行が並びます。
+手元の音楽ファイルを選ぶと、ブラウザ内で再生してスペクトラムを更新します。
 
-サンプル曲は「プロトタイプ - 存在しないボスとの戦い」
-（`Prototype-Battle_Against_a_Boss_That_Never_Was`）です。ACE Music v1で制作しました。
-MP3など、ブラウザが再生できる手元の音楽ファイルも選べます。
+ローカルで試す場合はリポジトリのルートで `python -m http.server 8000 --bind 127.0.0.1` を実行し、
+`http://127.0.0.1:8000/demo.html` を開きます。
 
 ## ライセンス
 
-コードとサンプル曲は、作者が保有する権利の範囲で [MIT](./LICENSE) を適用します。
+コードは [MIT](./LICENSE) ライセンスです。
