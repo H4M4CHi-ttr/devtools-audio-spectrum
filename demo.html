@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="音のスペクトラムをHTMLコメントとして表示するDevTools Audio Spectrumのデモです。">
+  <meta name="description" content="See audio spectra as HTML comments in browser DevTools.">
   <link rel="icon" href="data:,">
   <title>DevTools Audio Spectrum</title>
   <style>
@@ -87,7 +87,7 @@
       border-inline: .18rem solid currentColor;
     }
     .track-name { font-size: .99rem; font-weight: 700; overflow-wrap: anywhere; }
-    .track-en { margin-top: .13rem; color: var(--quiet); font-size: .73rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .track-subtitle { margin-top: .13rem; color: var(--quiet); font-size: .73rem; line-height: 1.4; overflow-wrap: anywhere; }
     .seek { display: flex; align-items: center; gap: .65rem; margin-top: 1.15rem; }
     .time { width: 3.75ch; text-align: center; flex-shrink: 0; color: var(--quiet); font-size: .78rem; font-variant-numeric: tabular-nums; }
     input[type="range"] { min-width: 0; margin: 0; accent-color: var(--blue); cursor: pointer; }
@@ -127,30 +127,30 @@
 
   <main class="shell workbench">
     <div class="intro">
-      <h1>音のスペクトラムを<br>HTMLコメントに。</h1>
-      <p class="lead">DevToolsの要素パネルで <code>&lt;html&gt;</code> の直前にコメントが並びます。曲を再生するとグラフが動きます。</p>
+      <h1><span data-message="headline">Audio spectra</span><br><span data-message="subheadline">in HTML comments.</span></h1>
+      <p class="lead"><span data-message="leadBefore">In DevTools, look just above </span><code>&lt;html&gt;</code><span data-message="leadAfter"> in the DOM tree. Play a track to animate the spectrum.</span></p>
     </div>
 
-    <section class="player" aria-label="音楽プレーヤー">
-        <p class="playback-state" id="playback-state" role="status">停止中</p>
+    <section class="player" aria-label="Music player" data-label="player">
+        <p class="playback-state" id="playback-state" role="status" data-message="stopped">Stopped</p>
         <audio id="audio" preload="none" data-src="./samples/a-step-beyond-their-grasp.mp3" hidden></audio>
         <div class="track">
-          <button class="play" id="play" type="button" aria-label="再生"><span class="play-mark" aria-hidden="true"></span></button>
+          <button class="play" id="play" type="button" aria-label="Play" data-label="play"><span class="play-mark" aria-hidden="true"></span></button>
           <div role="status">
-            <p class="track-name" id="track-name">その一歩を、誰も奪えない</p>
-            <p class="track-en" id="track-en" lang="en">A Step Beyond Their Grasp</p>
+            <p class="track-name" id="track-name" lang="en">A Step Beyond Their Grasp</p>
+            <p class="track-subtitle" id="track-subtitle" lang="ja">その一歩を、誰も奪えない</p>
           </div>
         </div>
         <div class="seek">
           <span class="time" id="elapsed" aria-hidden="true">0:00</span>
-          <input id="position" type="range" min="0" max="1" value="0" step=".1" aria-label="再生位置" disabled>
+          <input id="position" type="range" min="0" max="1" value="0" step=".1" aria-label="Playback position" data-label="position" disabled>
           <span class="time" id="length" aria-hidden="true">—</span>
         </div>
         <div class="options">
-          <button class="option" id="choose" type="button">音楽ファイルを選ぶ</button>
+          <button class="option" id="choose" type="button" data-message="choose">Choose an audio file</button>
           <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm" hidden>
-          <button class="option" id="sample" type="button" hidden>サンプルに戻す</button>
-          <label class="volume">音量 <input id="volume" type="range" min="0" max="100" value="80"></label>
+          <button class="option" id="sample" type="button" data-message="sample" hidden>Back to the sample</button>
+          <label class="volume"><span data-message="volume">Volume</span> <input id="volume" type="range" min="0" max="100" value="80"></label>
         </div>
         <p class="status-message" id="error" role="alert"></p>
     </section>
@@ -160,13 +160,76 @@
   <script type="module">
     import { createSpectrum } from "./index.js?v=0.3.0";
 
+    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const locale = languages.map(language => language.toLowerCase().split("-")[0])
+      .find(language => language === "en" || language === "ja") ?? "en";
+    const messages = {
+      en: {
+        description: "See audio spectra as HTML comments in browser DevTools.",
+        headline: "Audio spectra",
+        subheadline: "in HTML comments.",
+        leadBefore: "In DevTools, look just above ",
+        leadAfter: " in the DOM tree. Play a track to animate the spectrum.",
+        player: "Music player",
+        stopped: "Stopped",
+        play: "Play",
+        pause: "Pause",
+        paused: "Paused",
+        position: "Playback position",
+        choose: "Choose an audio file",
+        sample: "Back to the sample",
+        volume: "Volume",
+        noTrack: "No track selected",
+        choosePrompt: "Choose an audio file to play.",
+        loading: "Loading",
+        playing: "Playing",
+        ended: "Playback ended",
+        retry: "Press Play again.",
+        sampleError: "The sample could not load. You can choose an audio file.",
+        fileError: "This audio format could not play. Try an MP3 or WAV file.",
+      },
+      ja: {
+        description: "音のスペクトラムをHTMLコメントとして表示するDevTools Audio Spectrumのデモです。",
+        headline: "音のスペクトラムを",
+        subheadline: "HTMLコメントに。",
+        leadBefore: "DevToolsの要素パネルで ",
+        leadAfter: " の直前にコメントが並びます。曲を再生するとグラフが動きます。",
+        player: "音楽プレーヤー",
+        stopped: "停止中",
+        play: "再生",
+        pause: "一時停止",
+        paused: "一時停止",
+        position: "再生位置",
+        choose: "音楽ファイルを選ぶ",
+        sample: "サンプルに戻す",
+        volume: "音量",
+        noTrack: "未選択",
+        choosePrompt: "音楽ファイルを選んでください",
+        loading: "読み込み中",
+        playing: "再生中",
+        ended: "再生終了",
+        retry: "再生ボタンをもう一度押してください。",
+        sampleError: "サンプルを読み込めません。手元の音楽ファイルを選べます。",
+        fileError: "この形式は再生できません。MP3やWAVを選んでください。",
+      },
+    }[locale];
+
+    document.documentElement.lang = locale;
+    document.querySelector('meta[name="description"]').content = messages.description;
+    for (const element of document.querySelectorAll("[data-message]")) {
+      element.textContent = messages[element.dataset.message];
+    }
+    for (const element of document.querySelectorAll("[data-label]")) {
+      element.setAttribute("aria-label", messages[element.dataset.label]);
+    }
+
     const player = document.querySelector("#audio");
     const play = document.querySelector("#play");
     const choose = document.querySelector("#choose");
     const sampleButton = document.querySelector("#sample");
     const fileInput = document.querySelector("#file");
     const trackName = document.querySelector("#track-name");
-    const trackEnglish = document.querySelector("#track-en");
+    const trackSubtitle = document.querySelector("#track-subtitle");
     const position = document.querySelector("#position");
     const elapsed = document.querySelector("#elapsed");
     const length = document.querySelector("#length");
@@ -175,7 +238,11 @@
     const playbackState = document.querySelector("#playback-state");
     const embeddedSample = document.querySelector("#sample-data");
     const sample = player.dataset.src || embeddedSample
-      ? {name: trackName.textContent, english: trackEnglish.textContent, url: player.dataset.src}
+      ? {
+        name: locale === "ja" ? trackSubtitle.textContent : trackName.textContent,
+        subtitle: locale === "ja" ? trackName.textContent : trackSubtitle.textContent,
+        url: player.dataset.src,
+      }
       : null;
     let context;
     let selected = sample;
@@ -183,11 +250,18 @@
     let embeddedUrl;
 
     const spectrum = createSpectrum();
+    showTrack(sample);
     if (!sample) {
-      trackName.textContent = "音楽ファイルを選んでください";
-      trackEnglish.hidden = true;
-      playbackState.textContent = "未選択";
+      playbackState.textContent = messages.noTrack;
       play.disabled = true;
+    }
+
+    function showTrack(track) {
+      trackName.textContent = track?.name ?? messages.choosePrompt;
+      trackName.lang = locale;
+      trackSubtitle.textContent = track?.subtitle ?? "";
+      trackSubtitle.lang = locale === "ja" ? "en" : "ja";
+      trackSubtitle.hidden = !track?.subtitle;
     }
 
     function connectSpectrum() {
@@ -213,21 +287,21 @@
       length.textContent = ready ? formatTime(player.duration) : "—";
     }
 
-    function setPlaybackState(status, state) {
-      playbackState.textContent = status;
+    function setPlaybackState(state) {
+      playbackState.textContent = messages[state];
       const active = state === "playing" || state === "loading";
       play.dataset.playing = active ? "yes" : "no";
-      play.setAttribute("aria-label", active ? "一時停止" : "再生");
+      play.setAttribute("aria-label", active ? messages.pause : messages.play);
     }
 
     function report(error) {
       if (error?.name === "AbortError") return;
-      setPlaybackState("停止中", "paused");
+      setPlaybackState("stopped");
       errorMessage.textContent = error?.name === "NotAllowedError"
-        ? "再生ボタンをもう一度押してください。"
+        ? messages.retry
         : selected === sample
-          ? "サンプルを読み込めません。手元の音楽ファイルを選べます。"
-          : "この形式は再生できません。MP3やWAVを選んでください。";
+          ? messages.sampleError
+          : messages.fileError;
     }
 
     function start() {
@@ -245,7 +319,7 @@
           player.src = selected === sample ? embeddedUrl ?? sample.url : selected.url;
         }
         const url = player.getAttribute("src");
-        setPlaybackState("読み込み中", "loading");
+        setPlaybackState("loading");
         Promise.all([context.resume(), player.play()]).catch(error => {
           if (player.getAttribute("src") === url) report(error);
         });
@@ -262,9 +336,7 @@
       selected = track;
       fileUrl = track === sample ? undefined : track.url;
       if (previousFile) URL.revokeObjectURL(previousFile);
-      trackName.textContent = track.name;
-      trackEnglish.textContent = track.english ?? "";
-      trackEnglish.hidden = !track.english;
+      showTrack(track);
       sampleButton.hidden = !sample || track === sample;
       play.disabled = false;
       updatePosition();
@@ -285,14 +357,14 @@
       if (file) select({name: file.name, url: URL.createObjectURL(file)});
       fileInput.value = "";
     });
-    player.addEventListener("playing", () => setPlaybackState("再生中", "playing"));
+    player.addEventListener("playing", () => setPlaybackState("playing"));
     player.addEventListener("waiting", () => {
-      if (!player.paused) setPlaybackState("読み込み中", "loading");
+      if (!player.paused) setPlaybackState("loading");
     });
     player.addEventListener("pause", () => {
-      if (player.paused && !player.error) setPlaybackState("一時停止", "paused");
+      if (player.paused && !player.error) setPlaybackState("paused");
     });
-    player.addEventListener("ended", () => setPlaybackState("再生終了", "paused"));
+    player.addEventListener("ended", () => setPlaybackState("ended"));
     player.addEventListener("error", () => {
       if (player.error) report();
     });
