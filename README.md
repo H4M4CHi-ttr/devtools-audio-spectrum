@@ -1,26 +1,35 @@
 # DevTools Audio Spectrum
 
 Webサイトの音のスペクトラムを、DevToolsのDOMインスペクターで見るためのnpmパッケージです。
-横方向は低音から高音に並ぶ対数周波数帯、縦方向は音の強さです。グラフの各行は独立したHTMLコメントなので、Firefoxなど、コメント内の改行が折りたたまれるインスペクターでも縦に並びます。
+横方向に低音から高音までの対数周波数帯を並べ、縦方向は1マスを8段階のブロック記号で描きます。
+既定では、グラフの各行を独立したHTMLコメントとして、ドキュメント直下の `<html>` の前に挿入します。
 
 ```html
-<div data-devtools-audio-spectrum hidden>
-  <!-- Audio spectrum (-90 to -20 dBFS) -->
-  <!-- |.....#..........| -->
-  <!-- |.....#....#.....| -->
-  <!-- |....###...#.....| -->
-  <!-- |....###..###....| -->
-  <!-- 40 Hz → 16 kHz -->
-</div>
+<!doctype html>
+<!-- AUDIO SPECTRUM · -84 to -8 dBFS -->
+<!-- ┌────────────────┐ -->
+<!-- │░░░░░▅░░░░░░░░░░│ -->
+<!-- │░░░░▂█░░░░▆░░░░░│ -->
+<!-- │░░░░██▃░░░█░░░░░│ -->
+<!-- │░░░▄███░░▂█▅░░░░│ -->
+<!-- └────────────────┘ -->
+<!-- 40 Hz → 16 kHz -->
+<html>
 ```
 
 ## インストール
+
+GitHubから直接インストールできます。
 
 ```sh
 npm install github:H4M4CHi-ttr/devtools-audio-spectrum
 ```
 
-`npm pack` で作った tarball からもインストールできます。
+このチェックアウトを `npm pack` してから、作成した tarball を利用できます。
+
+```sh
+npm install ./devtools-audio-spectrum-0.2.0.tgz
+```
 
 ## Web Audioに接続する
 
@@ -34,8 +43,9 @@ const dispose = mountSpectrum(masterGain);
 dispose();
 ```
 
-要素パネル（Chromeの **Elements**、Firefoxの **Inspector** など）で、`<body>` 直下の
-`<div data-devtools-audio-spectrum>` を展開します。Firefoxでコメントが見えないときは、
+要素パネル（Chromeの **Elements**、Firefoxの **Inspector** など）で、
+`<!doctype html>` と `<html>` の間にある `AUDIO SPECTRUM` を探します。
+Firefoxでコメントが見えないときは、
 [開発者ツールの設定](https://firefox-source-docs.mozilla.org/devtools-user/settings/)で **Show comments** を有効にしてください。
 JavaScriptがコメントを更新するため、確認するのは実行中のDOMです。
 
@@ -63,16 +73,21 @@ document.querySelector("#play").addEventListener("click", async () => {
 
 | 名前 | 既定値 | 説明 |
 | --- | --- | --- |
-| `parent` | `document.body` | 表示コンテナーを追加する要素 |
-| `bands` | `32` | 周波数帯の数（8～48） |
-| `rows` | `8` | グラフの行数（4～16） |
+| `parent` | ドキュメントのルート要素の直前 | 指定すると、その要素の中に非表示のコンテナーを追加 |
+| `bands` | `40` | 周波数帯の数（8～48） |
+| `rows` | `10` | グラフの行数（4～16） |
 | `fps` | `10` | 1秒あたりの更新回数（1～30） |
 
 ## デモ
 
+Git LFSを使う環境でリポジトリをクローンし、必要に応じて `git lfs pull` を実行してください。
 リポジトリのルートで `python -m http.server 8000 --bind 127.0.0.1` を実行し、
-`http://127.0.0.1:8000/demo.html` を開きます。低音と高音を切り替えるとピークが左右に移動します。
+`http://127.0.0.1:8000/demo.html` を開きます。
+
+サンプル曲は「プロトタイプ - 存在しないボスとの戦い」
+（`Prototype-Battle_Against_a_Boss_That_Never_Was`）です。ACE Music v1で制作しました。
+MP3など、ブラウザが再生できる手元の音楽ファイルも選べます。
 
 ## ライセンス
 
-[MIT](./LICENSE)
+コードとサンプル曲は、作者が保有する権利の範囲で [MIT](./LICENSE) を適用します。

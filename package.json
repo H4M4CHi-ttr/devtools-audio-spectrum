@@ -1,6 +1,6 @@
 {
   "name": "devtools-audio-spectrum",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A live Web Audio spectrum drawn in HTML comments in browser DevTools",
   "type": "module",
   "license": "MIT",

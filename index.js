@@ -1,3 +1,6 @@
+const blocks = "░▁▂▃▄▅▆▇█";
+const blockSteps = blocks.length - 1;
+
 function checkInteger(name, value, min, max) {
   if (!Number.isInteger(value) || value < min || value > max) {
     throw new RangeError(`${name} must be an integer from ${min} to ${max}.`);
@@ -5,26 +8,26 @@ function checkInteger(name, value, min, max) {
 }
 
 export function mountSpectrum(source, {
-  parent = globalThis.document?.body,
-  bands = 32,
-  rows = 8,
+  parent,
+  bands = 40,
+  rows = 10,
   fps = 10,
 } = {}) {
   checkInteger("bands", bands, 8, 48);
   checkInteger("rows", rows, 4, 16);
   checkInteger("fps", fps, 1, 30);
 
-  const doc = parent?.ownerDocument;
+  const doc = parent?.ownerDocument ?? globalThis.document;
   const view = doc?.defaultView;
-  if (!view) {
-    throw new TypeError("Mount the spectrum in a browser document after its body exists, or pass a parent element.");
+  if (!view || !doc.documentElement) {
+    throw new TypeError("Mount the spectrum in a browser document with a root element.");
   }
 
   const context = source.context;
   const analyser = context.createAnalyser();
   analyser.fftSize = context.sampleRate > 96000 ? 32768 : 16384;
-  analyser.minDecibels = -90;
-  analyser.maxDecibels = -20;
+  analyser.minDecibels = -84;
+  analyser.maxDecibels = -8;
   analyser.smoothingTimeConstant = 0.65;
 
   const frequencyData = new Uint8Array(analyser.frequencyBinCount);
@@ -37,18 +40,27 @@ export function mountSpectrum(source, {
     return Math.min(frequencyData.length, Math.ceil(hz / binHz));
   });
 
-  const host = doc.createElement("div");
-  host.setAttribute("data-devtools-audio-spectrum", "");
-  host.hidden = true;
-  host.style.setProperty("display", "none", "important");
-  const empty = ".".repeat(bands);
   // DevTools may flatten newlines within a comment. Each graph row is its own DOM node.
-  const lines = Array.from({ length: rows }, () => doc.createComment(` |${empty}| `));
-  host.append(
-    doc.createComment(` Audio spectrum (${analyser.minDecibels} to ${analyser.maxDecibels} dBFS) `),
+  const emptyRow = ` │${blocks[0].repeat(bands)}│ `;
+  const lines = Array.from({ length: rows }, () => doc.createComment(emptyRow));
+  const rule = "─".repeat(bands);
+  const nodes = [
+    doc.createComment(` AUDIO SPECTRUM · ${analyser.minDecibels} to ${analyser.maxDecibels} dBFS `),
+    doc.createComment(` ┌${rule}┐ `),
     ...lines,
-    doc.createComment(` ${minHz} Hz → ${maxHz / 1000} kHz `),
-  );
+    doc.createComment(` └${rule}┘ `),
+    doc.createComment(` ${minHz} Hz  →  ${maxHz / 1000} kHz `),
+  ];
+  const group = doc.createDocumentFragment();
+  group.append(...nodes);
+
+  const host = parent ? doc.createElement("div") : null;
+  if (host) {
+    host.setAttribute("data-devtools-audio-spectrum", "");
+    host.hidden = true;
+    host.style.setProperty("display", "none", "important");
+    host.append(group);
+  }
 
   function render() {
     if (context.state === "running") {
@@ -63,15 +75,17 @@ export function mountSpectrum(source, {
       for (let bin = edges[band]; bin < end; bin++) {
         peak = Math.max(peak, frequencyData[bin]);
       }
-      heights[band] = Math.round(peak * rows / 255);
+      heights[band] = Math.round(peak * rows * blockSteps / 255);
     }
 
     for (let row = 0; row < rows; row++) {
+      const bottom = (rows - 1 - row) * blockSteps;
       let cells = "";
       for (const height of heights) {
-        cells += height >= rows - row ? "#" : ".";
+        const fill = Math.min(blockSteps, Math.max(0, height - bottom));
+        cells += blocks[fill];
       }
-      const text = ` |${cells}| `;
+      const text = ` │${cells}│ `;
       if (lines[row].data !== text) {
         lines[row].data = text;
       }
@@ -81,7 +95,11 @@ export function mountSpectrum(source, {
   // The analyser is a side branch. The caller keeps its existing path to the speakers.
   source.connect(analyser);
   try {
-    parent.append(host);
+    if (host) {
+      parent.append(host);
+    } else {
+      doc.insertBefore(group, doc.documentElement);
+    }
   } catch (error) {
     source.disconnect(analyser);
     throw error;
@@ -94,7 +112,12 @@ export function mountSpectrum(source, {
     if (disposed) return;
     disposed = true;
     view.clearInterval(timer);
-    host.remove();
+    if (host) {
+      host.remove();
+    } else {
+      for (const node of nodes) node.remove();
+    }
+
     try {
       source.disconnect(analyser);
     } catch (error) {

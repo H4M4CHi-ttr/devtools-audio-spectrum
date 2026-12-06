@@ -6,65 +6,137 @@
   <link rel="icon" href="data:,">
   <title>DevTools Audio Spectrum</title>
   <style>
-    :root { color-scheme: light dark; font: 1rem/1.7 system-ui, sans-serif; }
-    body { max-width: 44rem; margin: 4rem auto; padding: 0 1.25rem; }
-    h1 { font-size: clamp(1.65rem, 4vw, 2.6rem); line-height: 1.15; }
-    fieldset { margin: 1.5rem 0; border: 1px solid GrayText; padding: 0.75rem 1rem 1rem; }
-    button { padding: 0.45rem 0.75rem; font: inherit; margin: 0.25rem 0.25rem 0.25rem 0; }
-    code { overflow-wrap: anywhere; }
+    :root {
+      color-scheme: light dark;
+      --background: #eef2ed;
+      --surface: #fbfdf9;
+      --ink: #14261e;
+      --muted: #40584d;
+      --line: #a9bcaf;
+      --action: #1d613f;
+      --action-ink: #fff;
+      font: 1rem/1.65 system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #111b17;
+        --surface: #182520;
+        --ink: #edf7ef;
+        --muted: #b6cbbf;
+        --line: #496157;
+        --action: #b3efc1;
+        --action-ink: #14261e;
+      }
+    }
+    body { margin: 0; padding: 1.5rem; color: var(--ink); background: var(--background); }
+    main { max-width: 42rem; margin: clamp(1rem, 6vh, 4rem) auto; }
+    h1 { margin: 0 0 .75rem; font-size: clamp(1.65rem, 5vw, 2.75rem); line-height: 1.1; }
+    .instructions { margin: 0 0 1.5rem; color: var(--muted); }
+    .player { padding: clamp(1rem, 5vw, 1.75rem); background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; }
+    .track { margin: 0 0 .75rem; font-weight: 650; overflow-wrap: anywhere; }
+    .track-en { display: block; color: var(--muted); font-size: .875rem; font-weight: 400; }
+    .track-en[hidden] { display: none; }
+    audio { display: block; width: 100%; }
+    .actions { display: grid; gap: .75rem; justify-items: start; margin-top: 1.25rem; }
+    .file { display: grid; gap: .25rem; font-weight: 600; min-width: 0; max-width: 100%; }
+    input { width: 100%; font: inherit; font-weight: 400; }
+    button, input::file-selector-button { border: 1px solid var(--line); border-radius: .375rem; padding: .45rem .75rem; font: inherit; cursor: pointer; }
+    button { background: var(--action); color: var(--action-ink); font-weight: 650; }
+    input::file-selector-button { color: var(--ink); background: var(--background); }
+    :focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }
+    #error { margin: .75rem 0 0; color: var(--ink); }
+    #error:empty { margin: 0; }
   </style>
 </head>
 <body>
-  <h1>DevTools Audio Spectrum</h1>
-  <p>テスト音を再生し、開発者ツールの要素パネルで <code>&lt;body&gt;</code> 直下の
-    <code>&lt;div data-devtools-audio-spectrum&gt;</code> を展開してください。</p>
-  <fieldset>
-    <legend>テスト音</legend>
-    <button data-hz="220">低音 220 Hz</button>
-    <button data-hz="1760">高音 1,760 Hz</button>
-    <button id="stop" disabled>音を止める</button>
-  </fieldset>
-  <p id="status" role="status">停止中</p>
+  <main>
+    <h1>DevTools Audio Spectrum</h1>
+    <p class="instructions">曲を再生し、DevToolsの要素パネルで <code>&lt;html&gt;</code> の直前に並ぶコメントを見てください。</p>
+    <section class="player" aria-label="音楽プレーヤー">
+      <p class="track" id="track" role="status"><span id="track-name">音楽ファイルを選択してください</span><span class="track-en" lang="en" hidden></span></p>
+      <audio controls aria-label="選択した曲"></audio>
+      <div class="actions">
+        <button id="sample" type="button" data-src="./samples/Prototype-Battle_Against_a_Boss_That_Never_Was.mp3" hidden>サンプルMP3を再生</button>
+        <label class="file">手元の音楽ファイル
+          <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm">
+        </label>
+      </div>
+      <p id="error" role="alert"></p>
+    </section>
+  </main>
+  <!-- EMBEDDED_SAMPLE -->
   <script type="module">
     import { mountSpectrum } from "./index.js";
 
-    const status = document.querySelector("#status");
-    const stop = document.querySelector("#stop");
+    const player = document.querySelector("audio");
+    const track = document.querySelector("#track");
+    const trackName = track.querySelector("#track-name");
+    const trackEnglish = track.querySelector(".track-en");
+    const errorMessage = document.querySelector("#error");
+    const fileInput = document.querySelector("#file");
+    const sample = document.querySelector("#sample");
+    const embeddedSample = document.querySelector("#sample-data");
     let context;
-    let output;
-    let tone;
+    let localUrl;
+    let embeddedUrl;
 
-    document.querySelectorAll("[data-hz]").forEach(button => {
-      button.addEventListener("click", async () => {
-        try {
-          if (!context) {
-            context = new AudioContext();
-            output = context.createGain();
-            output.gain.value = 0.045;
-            output.connect(context.destination);
-            mountSpectrum(output);
-          }
+    function report(error) {
+      if (error?.name === "AbortError") return;
+      errorMessage.textContent = error?.name === "NotAllowedError"
+        ? "プレーヤーの再生ボタンを押してください。"
+        : "この音声を再生できません。ブラウザが対応する音楽ファイルを選んでください。";
+    }
 
-          await context.resume();
-          tone?.stop();
-          tone = context.createOscillator();
-          tone.type = "triangle";
-          tone.frequency.value = Number(button.dataset.hz);
-          tone.connect(output);
-          tone.start();
-          stop.disabled = false;
-          status.textContent = `${button.textContent}を再生中`;
-        } catch (error) {
-          status.textContent = error.message;
+    function play(url, name, {isLocalFile = false, englishTitle = ""} = {}) {
+      const previousUrl = localUrl;
+      localUrl = isLocalFile ? url : undefined;
+      player.src = url;
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      trackName.textContent = name;
+      trackEnglish.textContent = englishTitle;
+      trackEnglish.hidden = !englishTitle;
+      errorMessage.textContent = "";
+
+      try {
+        if (!context) {
+          context = new AudioContext();
+          const source = context.createMediaElementSource(player);
+          source.connect(context.destination);
+          mountSpectrum(source);
         }
+        Promise.all([context.resume(), player.play()]).catch(error => {
+          if (player.getAttribute("src") === url) report(error);
+        });
+      } catch (error) {
+        report(error);
+      }
+    }
+
+    player.addEventListener("play", () => {
+      if (context?.state !== "running") context?.resume().catch(report);
+    });
+    player.addEventListener("error", () => {
+      if (player.error) report();
+    });
+
+    sample.hidden = !sample.dataset.src && !embeddedSample;
+    if (!sample.hidden) trackName.textContent = "サンプルを再生するか、音楽ファイルを選択してください";
+    sample.addEventListener("click", () => {
+      if (embeddedSample && !embeddedUrl) {
+        const decoded = atob(embeddedSample.textContent);
+        const bytes = new Uint8Array(decoded.length);
+        for (let i = 0; i < bytes.length; i++) bytes[i] = decoded.charCodeAt(i);
+        embeddedUrl = URL.createObjectURL(new Blob([bytes], {type: "audio/mpeg"}));
+      }
+      play(embeddedUrl ?? sample.dataset.src, "プロトタイプ - 存在しないボスとの戦い", {
+        englishTitle: "Prototype-Battle_Against_a_Boss_That_Never_Was",
       });
     });
 
-    stop.addEventListener("click", () => {
-      tone.stop();
-      tone = undefined;
-      stop.disabled = true;
-      status.textContent = "停止中";
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (file) play(URL.createObjectURL(file), file.name, {isLocalFile: true});
+      fileInput.value = "";
     });
   </script>
 </body>
