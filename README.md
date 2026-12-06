@@ -95,11 +95,13 @@ spectrum.connect(masterGain);
 [GitHub Pagesでデモを開く](https://h4m4chi-ttr.github.io/devtools-audio-spectrum/)
 
 公開デモを開くと、DevToolsの要素パネルで `<html>` の直前にコメント行が並びます。
+サンプル曲は「その一歩を、誰も奪えない」（A Step Beyond Their Grasp）です。
 手元の音楽ファイルを選ぶと、ブラウザ内で再生してスペクトラムを更新します。
 
-ローカルで試す場合はリポジトリのルートで `python -m http.server 8000 --bind 127.0.0.1` を実行し、
+ローカルでサンプル曲を試す場合は `git lfs pull` で音源を取得し、
+リポジトリのルートで `python -m http.server 8000 --bind 127.0.0.1` を実行して、
 `http://127.0.0.1:8000/demo.html` を開きます。
 
 ## ライセンス
 
-コードは [MIT](./LICENSE) ライセンスです。
+コードとサンプル曲には、作者が保有する権利の範囲で [MIT](./LICENSE) を適用します。

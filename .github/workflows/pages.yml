@@ -7,6 +7,8 @@ on:
       - demo.html
       - index.js
       - LICENSE
+      - samples/**
+      - .gitattributes
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -21,18 +23,23 @@ jobs:
       contents: read
       pages: read
     steps:
-      - name: Check out the demo
+      - name: Check out the demo and its sample
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          lfs: true
           persist-credentials: false
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Assemble site
         shell: bash
         run: |
-          mkdir -p site
+          sample='samples/a-step-beyond-their-grasp.mp3'
+          oid=$(git show "HEAD:$sample" | sed -n 's/^oid sha256://p')
+          printf '%s  %s\n' "$oid" "$sample" | sha256sum --check
+          mkdir -p site/samples
           cp demo.html site/index.html
           cp demo.html index.js LICENSE site/
+          cp "$sample" site/samples/
       - name: Upload site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
